@@ -9,3 +9,6 @@ migration-down:
 
 gen:
 	sqlc generate
+
+test:
+	go test -v ./...
