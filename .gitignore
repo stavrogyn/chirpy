@@ -1,7 +1,5 @@
+# Environment variables
 .env
-.DS_Store
-.idea
-.vscode
 .env.local
 .env.development.local
 .env.test.local
@@ -9,3 +7,38 @@
 .env.development
 .env.test
 .env.production
+
+# IDE
+.DS_Store
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# Build artifacts
+chirpy
+out/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go specific
+vendor/
+*.mod.sum.bak
+
+# Test coverage
+*.coverprofile
+coverage.html
+coverage.out
+
+# Logs
+*.log
+
+# Temporary files
+tmp/
+temp/
