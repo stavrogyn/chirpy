@@ -52,7 +52,26 @@ func (cfg *Config) GetChirp(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *Config) GetAllChirps(w http.ResponseWriter, r *http.Request) {
-	data, err := cfg.Queries.GetAllChirps(context.Background())
+	authorID := r.URL.Query().Get("author_id")
+	sort := r.URL.Query().Get("sort")
+
+	if sort != "" && sort != "asc" && sort != "desc" {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"error": "Invalid sort parameter"}`))
+		return
+	}
+
+	var data []database.Chirp
+	var err error
+
+	if authorID != "" {
+		data, err = cfg.Queries.GetAllChirpsByAuthorID(context.Background(), database.GetAllChirpsByAuthorIDParams{
+			UserID:  uuid.MustParse(authorID),
+			SortAsc: sort == "asc" || sort == "",
+		})
+	} else {
+		data, err = cfg.Queries.GetAllChirps(context.Background(), sort == "asc" || sort == "")
+	}
 
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)

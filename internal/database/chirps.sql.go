@@ -59,11 +59,55 @@ func (q *Queries) DeleteChirpByID(ctx context.Context, id uuid.UUID) error {
 
 const getAllChirps = `-- name: GetAllChirps :many
 SELECT id, created_at, updated_at, body, user_id from chirps
-ORDER BY created_at ASC
+ORDER BY 
+    CASE WHEN $1::boolean THEN created_at END ASC,
+    CASE WHEN NOT $1::boolean THEN created_at END DESC
 `
 
-func (q *Queries) GetAllChirps(ctx context.Context) ([]Chirp, error) {
-	rows, err := q.db.QueryContext(ctx, getAllChirps)
+func (q *Queries) GetAllChirps(ctx context.Context, sortAsc bool) ([]Chirp, error) {
+	rows, err := q.db.QueryContext(ctx, getAllChirps, sortAsc)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Chirp
+	for rows.Next() {
+		var i Chirp
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Body,
+			&i.UserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAllChirpsByAuthorID = `-- name: GetAllChirpsByAuthorID :many
+SELECT id, created_at, updated_at, body, user_id from chirps
+WHERE user_id = $1
+ORDER BY 
+    CASE WHEN $2::boolean THEN created_at END ASC,
+    CASE WHEN NOT $2::boolean THEN created_at END DESC
+`
+
+type GetAllChirpsByAuthorIDParams struct {
+	UserID  uuid.UUID
+	SortAsc bool
+}
+
+func (q *Queries) GetAllChirpsByAuthorID(ctx context.Context, arg GetAllChirpsByAuthorIDParams) ([]Chirp, error) {
+	rows, err := q.db.QueryContext(ctx, getAllChirpsByAuthorID, arg.UserID, arg.SortAsc)
 	if err != nil {
 		return nil, err
 	}
