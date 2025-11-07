@@ -30,9 +30,10 @@ func main() {
 	mux := http.NewServeMux()
 
 	cfg := apiConfig.Config{
-		Platform:  apiConfig.Platform(os.Getenv("PLATFORM")),
-		JWTSecret: os.Getenv("JWT_SECRET"),
-		Queries:   queries,
+		Platform:           apiConfig.Platform(os.Getenv("PLATFORM")),
+		JWTSecret:          os.Getenv("JWT_SECRET"),
+		Queries:            queries,
+		PolkaWebhookSecret: os.Getenv("POLKA_WEBHOOK_SECRET"),
 	}
 
 	cfg.RegisterRoutes(mux)
@@ -42,6 +43,8 @@ func main() {
 		Addr:    ":8080",
 	}
 
+	log.Println("--------------------------------")
 	log.Println("Server starting on :8080")
+	log.Println("--------------------------------")
 	server.ListenAndServe()
 }

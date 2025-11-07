@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -55,7 +54,16 @@ func (cfg *Config) CreateUser(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusCreated)
-	fmt.Fprintf(w, `{"id": "%s", "created_at": "%s", "updated_at": "%s", "email": "%s", "is_chirpy_red": "%t"}`, user.ID, user.CreatedAt.Format(time.RFC3339), user.UpdatedAt.Format(time.RFC3339), user.Email, user.IsChirpyRed.Bool)
+
+	response := UserResponse{
+		ID:          user.ID,
+		CreatedAt:   user.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:   user.UpdatedAt.Format(time.RFC3339),
+		Email:       user.Email,
+		IsChirpyRed: user.IsChirpyRed.Valid && user.IsChirpyRed.Bool,
+	}
+
+	json.NewEncoder(w).Encode(response)
 }
 
 func (cfg *Config) UpdateUser(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +136,16 @@ func (cfg *Config) UpdateUser(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, `{"id": "%s", "created_at": "%s", "updated_at": "%s", "email": "%s", "is_chirpy_red": "%t"}`, updatedUser.ID, updatedUser.CreatedAt.Format(time.RFC3339), updatedUser.UpdatedAt.Format(time.RFC3339), updatedUser.Email, updatedUser.IsChirpyRed.Bool)
+
+	response := UserResponse{
+		ID:          updatedUser.ID,
+		CreatedAt:   updatedUser.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:   updatedUser.UpdatedAt.Format(time.RFC3339),
+		Email:       updatedUser.Email,
+		IsChirpyRed: updatedUser.IsChirpyRed.Valid && updatedUser.IsChirpyRed.Bool,
+	}
+
+	json.NewEncoder(w).Encode(response)
 }
 
 func (cfg *Config) UpdateUserIsChirpyRed(w http.ResponseWriter, r *http.Request) {
@@ -144,6 +161,20 @@ func (cfg *Config) UpdateUserIsChirpyRed(w http.ResponseWriter, r *http.Request)
 
 	defer r.Body.Close()
 
+	apiKey, err := auth.GetAPIKey(r.Header)
+
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"error": "Error during API key retrieval: ` + err.Error() + `"}`))
+		return
+	}
+
+	if apiKey != cfg.PolkaWebhookSecret {
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"error": "Wrong API key provided"}`))
+		return
+	}
+
 	if err := decoder.Decode(&data); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte(`{"error": "Something went wrong during request body decoding"}`))
@@ -152,7 +183,6 @@ func (cfg *Config) UpdateUserIsChirpyRed(w http.ResponseWriter, r *http.Request)
 
 	if data.Event != "user.upgraded" {
 		w.WriteHeader(http.StatusNoContent)
-		w.Write([]byte(`{"message": "Event not supported"}`))
 		return
 	}
 

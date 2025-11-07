@@ -85,7 +85,18 @@ func (cfg *Config) Login(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, `{"id": "%s", "created_at": "%s", "updated_at": "%s", "email": "%s", "token": "%s", "refresh_token": "%s"}`, user.ID, user.CreatedAt.Format(time.RFC3339), user.UpdatedAt.Format(time.RFC3339), user.Email, accessToken, refreshTokenString)
+
+	response := UserResponse{
+		ID:           user.ID,
+		CreatedAt:    user.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:    user.UpdatedAt.Format(time.RFC3339),
+		Email:        user.Email,
+		IsChirpyRed:  user.IsChirpyRed.Valid && user.IsChirpyRed.Bool,
+		Token:        accessToken,
+		RefreshToken: refreshTokenString,
+	}
+
+	json.NewEncoder(w).Encode(response)
 }
 
 func (cfg *Config) RefreshToken(w http.ResponseWriter, r *http.Request) {

@@ -105,3 +105,15 @@ func MakeRefreshToken() (string, error) {
 
 	return hex.EncodeToString(token), nil
 }
+
+func GetAPIKey(headers http.Header) (string, error) {
+	value := headers.Get("Authorization")
+
+	if value == "" {
+		return "", errors.New("headers are missing Authorization header")
+	}
+
+	apiKey := strings.TrimPrefix(value, "ApiKey ")
+
+	return apiKey, nil
+}
